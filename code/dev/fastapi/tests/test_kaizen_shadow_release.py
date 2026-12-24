@@ -3402,6 +3402,19 @@ class TestEndpoints:
         """
         from app import release_ladder
 
+        # "Unconfigured" has to be made, not assumed: app/db.py calls
+        # load_dotenv(), so a checkout whose .env points the shadow somewhere
+        # would otherwise make this a configured-process test.
+        for name in (
+            "CSERVICE_SHADOW_DATABASE_URL",
+            "CSERVICE_ENV",
+            "APP_ENV",
+            "CSERVICE_SHADOW_WRITE_TARGETS",
+            "CSERVICE_LIVE_READ_ONLY_REPLICATION",
+            "CSERVICE_SHADOW_EGRESS_ALLOWLIST",
+        ):
+            monkeypatch.delenv(name, raising=False)
+
         admin_client.post(
             "/kaizen/admin/candidates", json={"candidate_id": "src5", "commit": "aaa"}
         )
