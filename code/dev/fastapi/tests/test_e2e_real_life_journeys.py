@@ -470,11 +470,19 @@ class TestArrearsLifecycle:
         chiara = mounted(world, user_id=CHIARA)
         entry_id = self._open(world, principal=1000.0)["id"]
 
+        # Horizons are measured from the row's own `opened_at`, not from the
+        # frozen NOW: the entry is opened over HTTP, which stamps the wall
+        # clock, so anchoring at NOW made "60 days in" mean "60 days after
+        # 1 October 2026" -- before the entry existed once the calendar passed
+        # mid-October.
+        opened_at = arrears_payments._as_utc(
+            world.run(world.fetch_one(models.ArrearsEntry, id=entry_id)).opened_at
+        )
         horizons = (0, 30, 60, 200, 3650)
         accrued = []
         for days in horizons:
             row = world.run(world.fetch_one(models.ArrearsEntry, id=entry_id))
-            payload = arrears_payments._entry_dict(row, as_of=NOW + timedelta(days=days))
+            payload = arrears_payments._entry_dict(row, as_of=opened_at + timedelta(days=days))
             accrued.append(float(payload["interest_accrued"]))
 
         assert len(set(accrued)) > 1, (
