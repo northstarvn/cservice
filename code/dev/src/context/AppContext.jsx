@@ -1,7 +1,6 @@
 // src/context/AppContext.js
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from './AuthContext';
-import i18n from '../misc/i18n';
 
 export const AppContext = createContext();
 
