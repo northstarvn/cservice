@@ -117,6 +117,17 @@ EXPECTED_NON_200 = {
 
 
 def _client():
+    """The in-process client. Callers must enter it with ``with``.
+
+    A bare ``TestClient(app)`` starts a *new* event loop for every request and
+    never runs the app lifespan. The asyncpg pool binds each connection to the
+    loop that opened it, so the second request to touch the database is handed a
+    pooled connection from a dead loop and fails with "attached to a different
+    loop" -- a failure no real server can produce, reported as a 500 on
+    ``/users/login``. Entered as a context manager it behaves like uvicorn: one
+    loop for the whole run, startup checks on the way in, and the engine
+    disposed on the way out.
+    """
     from fastapi.testclient import TestClient
     from app.main import app
 
@@ -141,7 +152,13 @@ def main() -> int:
         client = httpx.Client(base_url=base, timeout=30.0)
     else:
         client = _client()
+    # Both clients are context managers; see `_client` for why the in-process
+    # one must be entered rather than used bare.
+    with client:
+        return _sweep(client)
 
+
+def _sweep(client) -> int:
     failures: list[str] = []
     server_errors: list[str] = []
 
