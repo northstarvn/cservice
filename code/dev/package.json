@@ -10,16 +10,18 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@neon/config": "^1.19.0",
+    "@neon/env": "^2.1.32",
     "@tailwindcss/nesting": "^0.0.0-insiders.565cd3e",
     "@tailwindcss/postcss7-compat": "^2.2.17",
+    "@tanstack/react-query": "^5.0.0",
+    "@tanstack/react-virtual": "^3.0.0",
     "@testing-library/react": "^16.3.0",
     "lucide-react": "^0.525.0",
     "postcss-import": "^16.1.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.6.3",
-    "@tanstack/react-virtual": "^3.0.0",
-    "@tanstack/react-query": "^5.0.0",
     "react-window": "^1.8.8"
   },
   "devDependencies": {
