@@ -2125,7 +2125,11 @@ async def _load_recovery_context(
 
 
 async def _with_complaint_history(
-    db: AsyncSession, user_id: int, context: dict[str, Any]
+    db: AsyncSession,
+    user_id: int,
+    context: dict[str, Any],
+    *,
+    now: Optional[datetime] = None,
 ) -> dict[str, Any]:
     """Add the complaint count the `communication_suppression` pack needs.
 
@@ -2142,10 +2146,16 @@ async def _with_complaint_history(
     key *absent* rather than setting it to zero, because `evaluate_when` fails
     closed on an absent field -- a transient database problem must not be able
     to masquerade as "no complaints" and silently switch the safeguard off.
+
+    ``now`` anchors the thirty-day window, defaulting to the wall clock like the
+    other windowed readers in this module. Without it the window could only ever
+    be measured from "today", so a caller replaying a fixed moment (a test, a
+    backfill) silently counted against the wrong thirty days.
     """
     enriched = dict(context)
     try:
-        cutoff = datetime.now(timezone.utc) - timedelta(days=30)
+        moment = now or datetime.now(timezone.utc)
+        cutoff = moment - timedelta(days=30)
         result = await db.execute(
             select(func.count(models.ComplaintCase.id)).where(
                 models.ComplaintCase.user_id == int(user_id),

@@ -1285,7 +1285,9 @@ class TestNoSwallowedProgrammingErrors:
         harness.user(1)
         harness.open(1, category="billing", now=NOW)
         harness.open(1, category="privacy", now=NOW)
-        enriched = harness.run(rp._with_complaint_history(harness.session, 1, {"stage": "engaged"}))
+        enriched = harness.run(
+            rp._with_complaint_history(harness.session, 1, {"stage": "engaged"}, now=NOW)
+        )
         assert enriched["complaints_last_30d"] == 2
         # And no error key, which is how the swallowed NameError announced itself.
         assert "complaints_last_30d_error" not in enriched
@@ -1299,7 +1301,7 @@ class TestNoSwallowedProgrammingErrors:
             harness.open(1, category="billing", now=NOW)
         enriched = harness.run(
             rp._with_complaint_history(
-                harness.session, 1, {"sentiment_label": "neutral", "churn_risk": "low"}
+                harness.session, 1, {"sentiment_label": "neutral", "churn_risk": "low"}, now=NOW
             )
         )
         fired = rule_engine.select_rules("communication_suppression", enriched)["fired_ids"]

@@ -312,14 +312,14 @@ class TestRanking:
         """
         from app.services import offer_outcomes
 
-        ranked = {row["source_offer_id"]: row for row in offer_outcomes.rank_offer_outcomes(self._rows())}
+        ranked = {row["source_offer_id"]: row for row in offer_outcomes.rank_offer_outcomes(self._rows(), now=NOW)}
         assert ranked["save_standard"]["decided"] == 6
         assert ranked["save_standard"]["unranked"] is False
 
     def test_a_refused_tier_is_recommended_for_retirement(self):
         from app.services import offer_outcomes
 
-        ranked = {row["source_offer_id"]: row for row in offer_outcomes.rank_offer_outcomes(self._rows())}
+        ranked = {row["source_offer_id"]: row for row in offer_outcomes.rank_offer_outcomes(self._rows(), now=NOW)}
         assert ranked["save_high"]["recommendation"] == "retire"
         assert ranked["save_high"]["decided"] >= 25
 
@@ -332,7 +332,7 @@ class TestRanking:
         """
         from app.services import offer_outcomes
 
-        ranked = {row["source_offer_id"]: row for row in offer_outcomes.rank_offer_outcomes(self._rows())}
+        ranked = {row["source_offer_id"]: row for row in offer_outcomes.rank_offer_outcomes(self._rows(), now=NOW)}
         critical = ranked["save_critical"]
         assert critical["acceptance_bound"] > 0.8
         assert critical["fulfilment_bound"] < 0.2
@@ -341,7 +341,7 @@ class TestRanking:
     def test_thin_evidence_is_provisional_even_when_the_rate_is_perfect(self):
         from app.services import offer_outcomes
 
-        ranked = {row["source_offer_id"]: row for row in offer_outcomes.rank_offer_outcomes(self._rows())}
+        ranked = {row["source_offer_id"]: row for row in offer_outcomes.rank_offer_outcomes(self._rows(), now=NOW)}
         assert ranked["save_standard"]["provisional"] is True
         # Acting on six observations is reacting to noise.
         assert ranked["save_standard"]["recommendation"] == "hold"
@@ -382,7 +382,7 @@ class TestRanking:
         from app.services import offer_outcomes
 
         changes = offer_outcomes.recommend_scale_adjustments(
-            offer_outcomes.rank_offer_outcomes(self._rows())
+            offer_outcomes.rank_offer_outcomes(self._rows(), now=NOW)
         )
         assert changes
         for change in changes:
@@ -402,7 +402,7 @@ class TestGenerosityRanking:
         rows = [_offer("a", "fulfilled", scale=1.5) for _ in range(10)]
         rows += [_offer("b", "fulfilled", scale=1.0) for _ in range(10)]
         rows += [_offer("c", "accepted", scale=1.5) for _ in range(10)]
-        ranked = {row["rule_id"]: row for row in offer_outcomes.rank_generosity_rules(rows)}
+        ranked = {row["rule_id"]: row for row in offer_outcomes.rank_generosity_rules(rows, now=NOW)}
         high = ranked["generosity_strategic"]
         standard = ranked["generosity_default"]
         assert high["scale_bucket"] == "high"
@@ -415,7 +415,7 @@ class TestGenerosityRanking:
         """Offers record the scale, not the rule that chose it."""
         from app.services import offer_outcomes
 
-        ranked = offer_outcomes.rank_generosity_rules([_offer("a", "fulfilled", scale=1.5)])
+        ranked = offer_outcomes.rank_generosity_rules([_offer("a", "fulfilled", scale=1.5)], now=NOW)
         assert all("scale bucket" in row["outcome_attribution"] for row in ranked)
 
 

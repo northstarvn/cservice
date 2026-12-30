@@ -5,7 +5,9 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // .eslintrc.js is the pre-flat-config leftover from create-react-app; ESLint 9
+  // never reads it, so linting it as source only reports its own module.exports.
+  globalIgnores(['dist', '.eslintrc.js']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -24,6 +26,15 @@ export default defineConfig([
     },
     rules: {
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+    },
+  },
+  {
+    // The CommonJS build-tool configs run under Node, not in the browser.
+    // (vite.config.js is ESM that Vite bundles itself, so it is not listed.)
+    files: ['tailwind.config.js', '**/*.cjs'],
+    languageOptions: {
+      globals: globals.node,
+      sourceType: 'commonjs',
     },
   },
 ])
