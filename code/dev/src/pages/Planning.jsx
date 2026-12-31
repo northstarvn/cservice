@@ -1,9 +1,8 @@
-import React, { useState, useContext, useEffect } from 'react';
+import React, { useState, useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { AppContext } from '../context/AppContext';
 import { api } from '../utils/api';
 import LoadingSpinner from '../components/LoadingSpinner';
-import { vectorSearch } from '../utils/VectorSearchEngine';
 import { validatePlanningForm } from '../utils/validation';
 
 const Planning = () => {
@@ -91,7 +90,7 @@ const Planning = () => {
   };
 
   // Add client-side suggestion function:
-  const generateClientSuggestions = async (projectName, requirements) => {
+  const generateClientSuggestions = async (projectName) => {
     // Simple client-side suggestion logic
     const suggestionTemplates = {
       'web': ['User authentication', 'Database design', 'API endpoints', 'Frontend framework'],

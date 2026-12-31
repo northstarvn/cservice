@@ -200,7 +200,8 @@ def build_jobs(cfg: dict) -> list[Job]:
     jobs += [
         Job("script:flow_simulation", "script", [PY, "scripts/run_flow_simulation.py", "--json"],
             env=hermetic_env(), watch=[app_dir]),
-        Job("script:kaizen", "script", [PY, "scripts/run_kaizen.py", "--json"],
+        Job("script:kaizen", "script",
+            [PY, "scripts/run_kaizen.py", "--json", "--no-shadow"],
             env=hermetic_env(), watch=[app_dir]),
         Job("script:role_mimic", "script",
             [PY, "tests/ai_harness/run_role_mimic.py", "--output-dir", str(C.REPORTS_DIR)],
@@ -667,7 +668,14 @@ class Daemon:
                     and not (item["status"] == "flaky" and f.get("flaky")):
                 item["status"] = "open"
         for sig, item in self.queue.items():
-            if sig in current or item["status"] == "resolved":
+            if sig in current:
+                # Still failing: any pushed/pending verdict is wrong, reopen it.
+                if item["status"] in {"fixed_pushed", "fixed_pending", "gap_done", "gap_skipped"}:
+                    item["status"] = "open"
+                    item["attempts"] = 0
+                    log.info("reopened %s after re-failure in %s", sig, job.id)
+                continue
+            if item["status"] == "resolved":
                 continue
             failing_in = set(item.get("failing_in") or [item["job"]])
             if job.id not in failing_in:

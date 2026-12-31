@@ -136,8 +136,8 @@ export const AuthProvider = ({ children }) => {
       // Always clear state regardless of API call success
       setUser(null);
       setIsAuthenticated(false);
-      return { success: true };
     }
+    return { success: true };
   };
 
   const updateProfile = async (profileData) => {

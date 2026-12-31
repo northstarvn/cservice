@@ -77,7 +77,7 @@ const SignupPopup = ({ isOpen, onClose, onSwitchToLogin }) => {
       } else {
         setErrors({ submit: result.error });
       }
-    } catch (error) {
+    } catch {
       setErrors({ submit: 'Registration failed. Please try again.' });
     } finally {
       setIsSubmitting(false);

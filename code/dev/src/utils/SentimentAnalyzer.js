@@ -31,7 +31,7 @@ class SentimentAnalyzer {
     };
   }
 
-  analyze(message, language = 'en') {
+  analyze(message) {
     if (!message || typeof message !== 'string') {
       return {
         score: 0,

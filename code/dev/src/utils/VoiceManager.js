@@ -222,7 +222,7 @@ class VoiceManager {
   // Utility method to transcribe audio (mock implementation)
   transcribeAudio(audioBlob, language = 'en') {
     // This would integrate with an actual speech-to-text API
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       // Mock implementation
       setTimeout(() => {
         resolve({

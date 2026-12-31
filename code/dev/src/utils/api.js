@@ -107,7 +107,7 @@ const handleResponse = async (response) => {
           errorDetail = errorDetail.map(err => err.msg).join(', ');
         }
       }
-    } catch (e) {
+    } catch {
       // If response isn't JSON, use status text
       errorDetail = response.statusText || errorDetail;
     }

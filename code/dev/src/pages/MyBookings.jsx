@@ -40,7 +40,7 @@ class BookingApiService {
         try {
           const errorData = await response.json();
           errorMessage = errorData.detail || errorMessage;
-        } catch (e) {
+        } catch {
           // If we can't parse the error response, use the status message
         }
         throw new Error(errorMessage);
@@ -244,7 +244,7 @@ const MyBookings = () => {
           minute: '2-digit'
         })
       };
-    } catch (error) {
+    } catch {
       return { date: 'Invalid date', time: 'Invalid time' };
     }
   };

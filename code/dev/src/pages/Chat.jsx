@@ -9,7 +9,7 @@ export default function Chat() {
     messages,
     isLoading,
     suggestions,
-    sentiment,
+    _sentiment,
     sendMessage,
     switchLanguage,
     startVoiceRecognition,

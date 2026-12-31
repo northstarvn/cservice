@@ -63,7 +63,7 @@ export function ChatProvider({ children }) {
       ]);
       setSuggestions(data.suggestions || []);
       setSentiment(data.sentiment);
-    } catch (e) {
+    } catch {
       notify("Error getting response.");
       setMessages((prev) => [
         ...prev,

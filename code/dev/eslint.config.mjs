@@ -26,6 +26,10 @@ export default defineConfig([
     },
     rules: {
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      // react-refresh/only-export-components flags the standard pattern of
+      // colocating a React context and its hook in one file; that is a
+      // Fast Refresh concern only and does not affect correctness.
+      'react-refresh/only-export-components': 'off',
     },
   },
   {

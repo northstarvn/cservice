@@ -175,7 +175,7 @@ export const VALIDATION = {
   MAX_REQUIREMENTS_LENGTH: 2000,
   EMAIL_REGEX: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
   TRACKING_ID_REGEX: /^[A-Z0-9]{6,20}$/,
-  PHONE_REGEX: /^[\+]?[1-9][\d]{0,15}$/,
+  PHONE_REGEX: /^[+]?[1-9][\d]{0,15}$/,
   USERNAME_REGEX: /^[a-zA-Z0-9_]{3,20}$/
 };
 

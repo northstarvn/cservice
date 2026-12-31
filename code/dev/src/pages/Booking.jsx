@@ -16,7 +16,7 @@ import {
 
 const Booking = () => {
   const { user } = useAuth();
-  const { translations } = useApp();
+  const { _translations } = useApp();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);

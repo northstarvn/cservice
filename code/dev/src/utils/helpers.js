@@ -158,7 +158,7 @@ export const pick = (obj, keys) => {
   const result = {};
   
   keysToPick.forEach(key => {
-    if (obj.hasOwnProperty(key)) {
+    if (Object.prototype.hasOwnProperty.call(obj, key)) {
       result[key] = obj[key];
     }
   });

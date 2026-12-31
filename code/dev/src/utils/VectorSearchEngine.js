@@ -1,6 +1,4 @@
 // utils/vectorSearch.js
-import { api } from './api';
-
 class VectorSearchError extends Error {
   constructor(message, code) {
     super(message);
@@ -23,7 +21,7 @@ class VectorSearchEngine {
   }
 
   // Generate vector embeddings for text
-  async generateEmbedding(text, language = 'en') {
+  async generateEmbedding(text) {
     // Client-side simple text vectorization for demo purposes
     const words = text.toLowerCase().split(/\s+/);
     const vector = new Array(128).fill(0);
@@ -63,16 +61,7 @@ class VectorSearchEngine {
     return this.normalizeVector(embedding);
   }
 
-  // Simple hash function for mock embeddings
-  simpleHash(str) {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      const char = str.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash; // Convert to 32-bit integer
-    }
-    return Math.abs(hash);
-  }
+
 
   // Normalize vector to unit length
   normalizeVector(vector) {
@@ -97,9 +86,9 @@ class VectorSearchEngine {
   // Perform vector search in a collection
   async vectorSearch(queryVector, collectionName, options = {}) {
     const {
-      maxResults = this.config.maxResults,
-      threshold = this.config.similarityThreshold,
-      filters = {},
+      _maxResults = this.config.maxResults,
+      _threshold = this.config.similarityThreshold,
+      _filters = {},
     } = options;
 
     if (!Array.isArray(queryVector) || queryVector.length !== this.config.dimension) {
@@ -227,7 +216,7 @@ class VectorSearchEngine {
 
   // Get contextual suggestions based on user input
   async getContextualSuggestions(userInput, context = {}) {
-    const { sessionId, userId, conversationHistory = [] } = context;
+    const { _sessionId, _userId, conversationHistory = [] } = context;
     
     try {
       // Generate embedding for current input
@@ -288,7 +277,7 @@ class VectorSearchEngine {
   }
 
   // Categorize input based on vector similarity
-  categorizeInput(inputVector, similarChats) {
+  categorizeInput(inputVector) {
     const categories = {
       tracking: ['track', 'delivery', 'order', 'status'],
       booking: ['book', 'appointment', 'meeting', 'schedule'],
@@ -340,7 +329,7 @@ class VectorSearchEngine {
   }
 
   // Get fallback suggestions when vector search fails
-  getFallbackSuggestions(userInput) {
+  getFallbackSuggestions() {
     const fallbacks = [
       'How can I help you today?',
       'Would you like to track a delivery?',
