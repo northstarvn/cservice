@@ -194,6 +194,13 @@ async def build_customer_recovery_status(
         elif action == "adjust_policy_score" and status == "executed":
             guardrails += 1
 
+    # Counted before the preference gate below empties the lists: the summary
+    # must still report how many actions happened when their detail is hidden,
+    # otherwise it reads "0 action(s) ... No recovery action has been needed"
+    # next to a goodwill credit it just announced.
+    executed_count = len(executed)
+    skipped_count = len(skipped)
+
     if not show:
         # The preference says do not show this. Report the counts and the
         # aggregate benefit -- the customer still sees what happened to their
@@ -235,7 +242,7 @@ async def build_customer_recovery_status(
     readiness = str(context.get("recovery_readiness", "low"))
     summary_parts = [
         f"Your recovery status is {readiness}.",
-        f"{len(executed)} action(s) were carried out in the last {window_days} day(s).",
+        f"{executed_count} action(s) were carried out in the last {window_days} day(s).",
     ]
     if goodwill > 0.0:
         summary_parts.append(f"{round(goodwill, 2):g} goodwill points were credited to your balance.")
@@ -243,16 +250,17 @@ async def build_customer_recovery_status(
         summary_parts.append(f"{escalations} case(s) were escalated to a senior specialist.")
     if guardrails:
         summary_parts.append(f"{guardrails} access adjustment(s) were applied while we worked on this.")
-    if skipped:
+    if skipped_count:
         summary_parts.append(
-            f"{len(skipped)} action(s) were deliberately not repeated; those are listed so the decision is visible."
+            f"{skipped_count} action(s) were deliberately not repeated"
+            + ("; those are listed so the decision is visible." if show else ".")
         )
     if not show:
         summary_parts.append(
             "Per-action detail is hidden because your preference "
             "`show_recovery_activity` is off."
         )
-    if not executed and not skipped:
+    if not executed_count and not skipped_count:
         summary_parts.append("No recovery action has been needed.")
 
     return CustomerRecoveryStatus(
@@ -323,6 +331,10 @@ async def build_points_forecast(
     items: list[PointsForecastItem] = []
     per_type: list[dict[str, Any]] = []
     notes: list[str] = []
+    # Counted across every wallet. The "no ledger rows" note used to read the
+    # loop variable, which named only the *last* wallet's rows and did not exist
+    # at all for a customer without wallets (UnboundLocalError).
+    total_rows = 0
 
     for wallet in wallets:
         point_type = str(getattr(wallet, "point_type", "") or "")
@@ -335,6 +347,7 @@ async def build_points_forecast(
             .order_by(models.PointsTransaction.created_at)
         )
         rows = list(txn_result.all())
+        total_rows += len(rows)
         earned = sum(float(delta or 0.0) for delta, _kind in rows if float(delta or 0.0) > 0.0)
         spent = abs(sum(float(delta or 0.0) for delta, _kind in rows if float(delta or 0.0) < 0.0))
         net = round(earned - spent, 2)
@@ -369,7 +382,7 @@ async def build_points_forecast(
             }
         )
 
-    if not rows:
+    if not total_rows:
         notes.append("no ledger rows in the window, so no projection is offered")
 
     return {
