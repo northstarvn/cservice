@@ -294,6 +294,19 @@ def _merge_patch_into(target: dict[str, Any], patch: dict[str, Any]) -> None:
     target.update(patched)
 
 
+def _replace_contents(target: dict[str, Any], body: dict[str, Any]) -> None:
+    """Make ``target`` exactly ``body``, in place.
+
+    ``target.update(body)`` is not the same thing: any key absent from ``body``
+    survives, so a delete (a merge-patch ``null``, a rollback to a version that
+    lacked a key, an auto-merge that honoured a one-sided delete) is silently
+    undone. This is the same trap :func:`_merge_patch_into` documents.
+    """
+    snapshot = dict(body)
+    target.clear()
+    target.update(snapshot)
+
+
 def _deep_copy(value: Any) -> Any:
     if isinstance(value, dict):
         return {k: _deep_copy(v) for k, v in value.items()}
@@ -440,6 +453,9 @@ def three_way_merge(
                 continue
             if mine_deleted and theirs_changed:
                 conflicts.append({"path": dotted, "base": left, "mine": None, "theirs": right, "kind": "delete_vs_edit"})
+                # A conflicting leaf keeps the winner's value; dropping it here
+                # would let the loser's delete win by omission.
+                out[key] = _deep_copy(right)
                 continue
             if theirs_deleted and mine_changed:
                 conflicts.append({"path": dotted, "base": left, "mine": mid, "theirs": None, "kind": "edit_vs_delete"})
@@ -736,7 +752,7 @@ class VersionedRecord:
             )
             if plan["resolution"] in ("auto_merge", "partial_merge") and plan["apply"] is not None:
                 return self._guarded_apply(
-                    lambda data: data.update(plan["apply"]), guards=guards
+                    lambda data: _replace_contents(data, plan["apply"]), guards=guards
                 )
             if plan["resolution"] == "force":
                 return self._guarded_apply(
@@ -759,7 +775,7 @@ class VersionedRecord:
         violations = field_guard_violations(self._data, candidate, guards=guards)
         if violations:
             raise FieldGuardError(self.entity, violations)
-        return self._apply(lambda data: data.update(candidate))
+        return self._apply(lambda data: _replace_contents(data, candidate))
 
     @property
     def conflicts(self) -> list[dict[str, Any]]:
@@ -777,7 +793,7 @@ class VersionedRecord:
             for snapshot in reversed(self._history):
                 if snapshot["version"] == target_version:
                     restored = dict(snapshot["data"])
-                    return self._apply(lambda _data: _data.update(restored))
+                    return self._apply(lambda _data: _replace_contents(_data, restored))
             raise ValueError(f"no history entry at version {target_version} for {self.entity}")
 
     def _apply(self, mutator: Callable[[dict[str, Any]], None]) -> dict[str, Any]:
