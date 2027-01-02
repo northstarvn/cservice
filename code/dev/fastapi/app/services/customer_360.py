@@ -83,9 +83,11 @@ def _days_since(value: Any) -> Optional[int]:
     """Whole days since a timestamp, or ``None`` if it is absent/unparseable."""
     if value is None:
         return None
-    if getattr(value, "tzinfo", None) is None:
-        value = value.replace(tzinfo=timezone.utc)
     try:
+        # Inside the try: a value without a datetime-style ``replace`` is
+        # "unparseable", which the contract answers with ``None``, not a raise.
+        if getattr(value, "tzinfo", None) is None:
+            value = value.replace(tzinfo=timezone.utc)
         return max(0, int((datetime.now(timezone.utc) - value).days))
     except (TypeError, ValueError, AttributeError):
         return None
@@ -510,7 +512,11 @@ async def _build_payments(db: AsyncSession, user_id: int) -> dict[str, Any]:
     list helper would mean either an unbounded page or a silently truncated
     total. Two counted queries instead.
     """
-    from app.services.arrears_payments import compute_arrears_interest
+    # `_entry_dict` is the single place that turns a stored entry into the
+    # interest owed *now* (days since opening, grace, compounding, cap, waiver).
+    # Reading it here keeps the 360 figure identical to the customer's own
+    # arrears list.
+    from app.services.arrears_payments import _as_utc, _entry_dict
 
     rows_result = await db.execute(
         select(models.ArrearsEntry)
@@ -531,18 +537,15 @@ async def _build_payments(db: AsyncSession, user_id: int) -> dict[str, Any]:
     now = datetime.now(timezone.utc)
     for row in open_rows:
         principal += float(getattr(row, "principal", 0.0) or 0.0)
-        try:
-            interest += float(
-                compute_arrears_interest(row, now=now).get("interest", 0.0) or 0.0
-            )
-        except Exception:  # pragma: no cover - defensive; a bad row must not 500 a 360
-            pass
-        due = getattr(row, "due_at", None)
-        if due is not None:
-            if getattr(due, "tzinfo", None) is None:
-                due = due.replace(tzinfo=timezone.utc)
-            if due < now:
-                overdue += 1
+        # This used to call `compute_arrears_interest(row, now=now)`, which does
+        # not match that function's signature; the TypeError was swallowed by a
+        # bare `except`, so the 360 reported 0 interest for every customer. A
+        # row that cannot be priced now fails the section, which `_attempt`
+        # reports as unavailable -- never as a healthy zero.
+        interest += float(_entry_dict(row, as_of=now)["interest_accrued"] or 0.0)
+        due = _as_utc(getattr(row, "due_at", None))
+        if due is not None and due < now:
+            overdue += 1
 
     payments = Customer360Payments(
         open_arrears_count=len(open_rows),
@@ -663,6 +666,12 @@ async def build_customer_360(
         except Exception as exc:  # noqa: BLE001 - a section failure must not 500
             unavailable[public_name] = f"{type(exc).__name__}: {exc}"
             return None
+        if isinstance(result, dict) and result.get("status") == CUSTOMER_360_UNAVAILABLE:
+            # A builder that declines (e.g. no user row) reports its own reason.
+            # Without this the reason was dropped and the `missing` sweep below
+            # labelled the section "section not requested" -- so a 360 for an
+            # unknown user raised with a reason that was simply false.
+            unavailable[public_name] = str(result.get("reason") or "unavailable")
         built[public_name] = result
         return result
 
